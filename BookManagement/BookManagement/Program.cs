@@ -24,7 +24,6 @@ builder.Services.AddValidatorsFromAssemblyContaining<CreateBookValidator>();
 
 var app = builder.Build();
 
-// Add exception handling middleware first in the pipeline
 app.UseMiddleware<ExceptionHandlingMiddleware>();
 
 using (var scope = app.Services.CreateScope())
@@ -44,13 +43,11 @@ app.MapPost("/books", async (CreateBookRequest req, CreateBookHandler handler) =
     await handler.Handle(req));
 app.MapGet("/books", async (int? page, int? pageSize, GetBooksPagedHandler pagedHandler, GetAllBooksHandler allHandler) =>
 {
-    // If pagination parameters are provided, use paginated handler
     if (page.HasValue || pageSize.HasValue)
     {
         var request = new GetBooksPagedRequest(page ?? 1, pageSize ?? 10);
         return await pagedHandler.Handle(request);
     }
-    // Otherwise, return all books
     return await allHandler.Handle(new GetAllBooksRequest());
 });
 app.MapGet("/books/by-author", async (string author, GetBooksByAuthorHandler handler) =>
