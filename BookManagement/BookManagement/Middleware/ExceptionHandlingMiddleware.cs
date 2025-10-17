@@ -1,18 +1,13 @@
 ﻿using FluentValidation;
 using System.Text.Json;
+using BookManagement.Models;
 
 namespace BookManagement.Middleware;
 
-public class ExceptionHandlingMiddleware
+public class ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
 {
-    private readonly RequestDelegate _next;
-    private readonly ILogger<ExceptionHandlingMiddleware> _logger;
-
-    public ExceptionHandlingMiddleware(RequestDelegate next, ILogger<ExceptionHandlingMiddleware> logger)
-    {
-        _next = next;
-        _logger = logger;
-    }
+    private readonly RequestDelegate _next = next;
+    private readonly ILogger<ExceptionHandlingMiddleware> _logger = logger;
 
     public async Task InvokeAsync(HttpContext context)
     {
@@ -33,14 +28,9 @@ public class ExceptionHandlingMiddleware
 
         var response = exception switch
         {
-            ArgumentNullException => new ErrorResponse("Required parameter is missing", 400),
             ArgumentException argEx => new ErrorResponse(argEx.Message, 400),
             KeyNotFoundException => new ErrorResponse("Resource not found", 404),
-            UnauthorizedAccessException => new ErrorResponse("Unauthorized access", 401),
             ValidationException valEx => new ErrorResponse($"Validation failed: {valEx.Message}", 400),
-            InvalidOperationException invOpEx => new ErrorResponse(invOpEx.Message, 400),
-            NotSupportedException => new ErrorResponse("Operation not supported", 400),
-            FormatException => new ErrorResponse("Invalid format provided", 400),
             _ => new ErrorResponse("An internal server error occurred", 500)
         };
 
@@ -50,9 +40,8 @@ public class ExceptionHandlingMiddleware
         {
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         });
-        
+
         await context.Response.WriteAsync(jsonResponse);
     }
 }
 
-public record ErrorResponse(string Message, int StatusCode);
